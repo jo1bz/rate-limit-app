@@ -14,24 +14,17 @@ export class RedisClient {
         return this.redis.ping();
     }
 
-    async addHash(ipAddress: string, timestamp: string): Promise<Number> {
-        const saveid = await this.redis.hset(ipAddress, timestamp);
-        //await this.redis.quit();
-        return saveid
-        
+    async addToSortedSet(key: string): Promise<number> {
+        console.debug(key + " " + new Date().toString());
+        return this.redis.zadd(key, Date.now(), new Date().toString());
     }
 
-    async addToSortedSet(ipAddress: string): Promise<number> {
+    async countSortedSet(key: string, timePeriodSec: number): Promise<number> {
 
-        return this.redis.zadd(ipAddress, Date.now(), "1");
-    }
-
-    async countSortedSet(ipAddress: string, timePeriodSec: number): Promise<number> {
-
-        const now = Date.now();
-        const startPeriod = now - (timePeriodSec * 1000);
-
-        return await this.redis.zcount(ipAddress, startPeriod, now);
+        const now: number = Date.now();
+        console.debug(timePeriodSec);
+        const startPeriod: number = now - (timePeriodSec * 1000);
+        return await this.redis.zcount(key, startPeriod, now);
 
     }
 

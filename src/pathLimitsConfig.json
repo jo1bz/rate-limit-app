@@ -1,3 +1,5 @@
 {
-    "endopointA" : { "limit": 10 }
+    "/product" : { "requestLimitPerPeriod": 6 },
+    "/health" : { "requestLimitPerPeriod": 8 },
+    "/customer" : { "requestLimitPerPeriod": 4 }
 }
