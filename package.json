@@ -1,0 +1,27 @@
+{
+  "name": "convert-api-rate-limiter-option-1",
+  "version": "1.0.0",
+  "description": "Convert API Rate Limiter Option 1",
+  "main": "dist/index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node --env-file=.env dist/index.js",
+    "redis": "redis-server --save '' --appendonly no --daemonize yes",
+    "redis-stop": "redis-cli shutdown nosave"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.3.0",
+    "ioredis": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.5",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
