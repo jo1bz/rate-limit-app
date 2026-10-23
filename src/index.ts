@@ -1,7 +1,8 @@
 import express, { type Request, type Response, type NextFunction } from "express";
 import { RedisClient } from "./redisClient";
 import { validate as validateRateLimit } from "./rateLimit";
-import rawConfig from "./pathLimitsConfig.json";
+import { lookupRateLimitForPath } from "./rateLimit"
+
 
 const app = express();
 const STATUS_TOO_MANY = 429;
@@ -14,17 +15,11 @@ app.use("/endpointA", async (req: Request, res: Response, next: NextFunction) =>
   useMiddleware(req, res, "endpointA", next);
 });
 
-function lookupRateLimitForPath(path: string): number {
-  const config: Record<string, 
-                  Record<string, number>
-                > = rawConfig;
 
-  return config[path].limit;
-}
-
-function useMiddleware(req: Request, res: Response, path: string, next: NextFunction): void {
+async function useMiddleware(req: Request, res: Response, path: string, next: NextFunction): Promise<void> {
   try {
-    if (validateRateLimit(req.ip ?? "unknown", lookupRateLimitForPath(path))) {
+    const allow = await validateRateLimit(req.ip ?? "unknown", lookupRateLimitForPath(path));
+    if (allow) {
       next();
     } else {
       res.status(STATUS_TOO_MANY).json({ error: "Too many requests - limit exceeded" });

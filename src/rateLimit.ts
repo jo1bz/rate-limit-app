@@ -1,8 +1,22 @@
-import { RedisClient } from "./redisClient"
+import { RedisClient } from "./redisClient";
+import rawConfig from "./pathLimitsConfig.json";
 
-export async function validate(ipAddress: string, timePeriodSec: number): boolean {
+export async function validate(ipAddress: string, limitOfRequests: number): Promise<boolean> {
+    
+    const timePeriod = Number(process.env.RATE_LIMIT_TIME_PERIOD_SEC);
+
     const redis = new RedisClient();
+    
     await redis.addToSortedSet(ipAddress);
-    await redis.countSortedSet(ipAddress, timePeriodSec);
+    const currentRequests = await redis.countSortedSet(ipAddress, timePeriod);
+    return currentRequests < limitOfRequests;
 
+}
+
+export function lookupRateLimitForPath(path: string): number {
+  const config: Record<string, 
+                  Record<string, number>
+                > = rawConfig;
+
+  return config[path].limit;
 }
