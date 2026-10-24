@@ -7,7 +7,6 @@ import {
     lookupRequestLimit,
     Row
   } from "./services/rateLimitService";
-import {  } from "./services/rateLimitService"
 
 const app = express();
 
@@ -15,9 +14,9 @@ const app = express();
 app.use(async (req: Request, res: Response, next: NextFunction) => {
 
   try {
-    const tooMany = Number(process.env.STATUS_TOO_MANY);
+    const statusTooMany = Number(process.env.STATUS_TOO_MANY);
     const minIpLength = 7;
-    const xForwardedIp = req.header("X-Forwarded-For");
+    const xForwardedIp = req.header(process.env.ALTERNATE_IP_HEADER ?? "X-Forwarded-For");
     let ipAddress = "unknown";
 
     if(req.ip && req.ip.length > minIpLength) {
@@ -34,7 +33,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
     if (allow) {
       next();
     } else {
-      res.status(tooMany).json({ error: "Too many requests - limit exceeded" });
+      res.status(statusTooMany).json({ error: "Too many requests - limit exceeded" });
     }
   } catch (err) {
     next(err);
@@ -44,6 +43,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
 app.use(express.json());
 
 app.get("/health", async (_req, res) => {
+  // ideally rateLimitService shoud have a wrapper function for health() to remove client dependency.
   const redis = new RedisClient();
   res.json({ status: "ok", redis: await redis.health() });
 });
@@ -52,7 +52,6 @@ app.get("/customer", async (_req, res) => {
   res.json({ status: "ok", customerId: "101", name: "Jol Blazey", note: "Hard coded data"});
 });
 
-//curl -H "Authorization: Bearer mytoken123" -H "X-Forwarded-For: 192.168.1.1" http://localhost:3000/product
 app.get("/product", async (_req, res) => {
   res.json({ status: "ok", productId: "150", name: "Liver Dog Treats", note: "Hard coded data"});
 });
@@ -62,3 +61,6 @@ addRequestLimitsToRedis(configRows);
 
 const port = Number(process.env.PORT ?? 3000);
 app.listen(port, () => console.log(`Listening on http://localhost:${port}`));
+
+// Manual testing
+//curl -H "Authorization: Bearer mytoken123" -H "X-Forwarded-For: 192.168.1.1" http://localhost:3000/product

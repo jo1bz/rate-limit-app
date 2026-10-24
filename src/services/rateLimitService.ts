@@ -45,7 +45,7 @@ export async function addRequestLimitsToRedis(requestLimits: Row[]) {
 }
 
 export async function lookupRequestLimit(endpoint: string, authStatus: string): Promise<number> {
-  const defaultReqLimit = Number(process.env.DEFAULT_REQUEST_LIMIT) ?? 100;
+  const defaultReqLimit = Number(process.env.DEFAULT_REQUEST_LIMIT ?? 100);
   const authIdentifier = process.env.AUTH_IDENTIFIER ?? "Auth";
 
   try {
