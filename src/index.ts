@@ -56,6 +56,13 @@ app.get("/product", async (_req, res) => {
   res.json({ status: "ok", productId: "150", name: "Liver Dog Treats", note: "Hard coded data"});
 });
 
+// Do not show error stack to user
+app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err);   
+  res.status(500).json({ error: "Internal server error" });
+});
+
+console.debug("Loading request limit config into Redis");
 const configRows: Row[] = loadRequestLimitCsv("./pathRequestLimitsConfig.csv");
 addRequestLimitsToRedis(configRows);
 

@@ -12,8 +12,14 @@ export class RedisClient {
         return this.redis.ping();
     }
 
+    // Production note. Values added with Sorted Set zadd() will accumulate 
+    // and need to be deleted to keep the database at responsive size
+    // Option 1 - stop redis periodically and don't persist data
+    // Better option 2 - to use Redis Timeseries data type which is only available 
+    // if an additional package is installed, therefore not appropriate 
+    // for a code challenge with minimal deps
+    // Date string param in zadd() is not functional, it to assist debugging.
     async addToSortedSet(key: string): Promise<number> {
-        // Date string value is not functional, it to assist debugging.
         const saveCount = await this.redis.zadd(key, Date.now(), new Date().toString());
         const countSuccessful = 1;
         if(saveCount !== countSuccessful) {

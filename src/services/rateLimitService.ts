@@ -1,5 +1,4 @@
 import { RedisClient } from "../dataAccess/redisClient";
-//import rawConfig from "../pathLimitsConfig.json";
 import { readFileSync } from "node:fs";
 
 export async function validate(ipAddress: string, authStatus: string, path: string, limitOfRequests: number): Promise<boolean> {
