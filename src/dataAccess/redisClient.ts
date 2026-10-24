@@ -12,9 +12,13 @@ export class RedisClient {
         return this.redis.ping();
     }
 
-    // Production note on Redis maintenance. 
-    // Values added with Sorted Set zadd() will accumulate 
-    // and need to be deleted to keep the database at responsive size
+    // Requirements note: Sliding log / sliding window / rolling window 
+    // is implemented with Redis Sorted Set.
+    // Request timestamps are saved in order, and later counted 
+    // with a start and end timestamp e.g. from 1 hour ago to now. 
+    // Production note on Redis maintenance:
+    // Timestamps added to each Sorted Set key with zadd() will accumulate 
+    // and need to be deleted to keep the database at a performant size.
     // Option 1 - stop redis periodically and don't persist data
     // Better option 2 - to use Redis Timeseries data type which is only available 
     // if an additional package is installed, therefore not appropriate 
@@ -27,11 +31,16 @@ export class RedisClient {
 
         const countSuccessful = 1;
         if(saveCount !== countSuccessful) {
-            throw new Error("Failed to save Request Limit config in Redis")
+            throw new Error("Failed to save request count in Redis for key:" + key);
         }
         return saveCount;
     }
 
+    // See note on Sorted Set above.
+    // Sliding log / sliding window / rolling window is implemented 
+    // by subtracting the time period (config) in seconds from now 
+    // and using these timestamps to query the sorted set
+    // (This logic should be moved to rateLimitService.ts)
     async countSortedSet(key: string, timePeriodSec: number): Promise<number> {
 
         const now: number = Date.now();
@@ -43,10 +52,11 @@ export class RedisClient {
             return 0;
     }
 
+    // String data type is used for saving config for request limits and overrides
     async setString(requestLimitKey: string, requestLimitValuesJson: string): Promise<void> {
         const saveStatus = await this.redis.set(requestLimitKey, requestLimitValuesJson);
         if(saveStatus != "OK") {
-            throw new Error("Failed to save Request Limit config in Redis")
+            throw new Error("Failed to save Request Limit config in Redis key" + requestLimitKey);
         }
     }
 

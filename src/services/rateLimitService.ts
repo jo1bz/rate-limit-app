@@ -1,17 +1,24 @@
 import { RedisClient } from "../dataAccess/redisClient";
 import { readFileSync } from "node:fs";
 
+// Rate Limit Time Period Sec represents the sliding log or sliding window of time
+// that determines if a User has exceeded the rate limit. 
+// The Time Period applies to both standard and bonus rate limits.
+// It should set to a very small number like 20 sec for manual testing.
+// Based on the production requirements it will be 1 hour or 3600 sec.
 export async function validate(ipAddress: string, authStatus: string, path: string, limitOfRequests: number): Promise<boolean> {
     
     const timePeriod = Number(process.env.RATE_LIMIT_TIME_PERIOD_SEC);
     const redis = new RedisClient();
     
     const redisKey = `${ipAddress};${authStatus}${path}`;
-    console.log(redisKey + " saving request count");
+    console.debug(redisKey + " saving 1 request count for this key");
 
     const currentRequests = await redis.countSortedSet(redisKey, timePeriod);
 
-    // Only count request in sorted set if we are under the limit
+    // Only count or zadd() request in sorted set if we are 
+    // under the limit and the User gets a response. 
+    // Don't count when limit exceeded
     if(currentRequests < limitOfRequests) {
       await redis.addToSortedSet(redisKey);
       return true;
@@ -33,6 +40,10 @@ export interface OverrideRow {
   RequestLimitNoAuth: number;
 }
 
+// Example request limit data:    /product,100,50
+// Refer to Row interface above
+// CSV used because it's simple to load and fields can be defined.
+// Rate limits should be reduced from 100s to single digits for manual testing.
 export function loadRequestLimitCsv(path: string): Row[] {
   const dataLines = readLinesIntoArray(path);
   console.debug(dataLines);
@@ -43,6 +54,9 @@ export function loadRequestLimitCsv(path: string): Row[] {
   });
 }
 
+// Date Override Row:       ANY,2026-10-25,100,50
+// User IP Override Row:    192.168.1.99,ANY,120,60
+// See interfaces above for data fields.
 export function loadEventUserLimitsOverrideCsv(path: string): OverrideRow[] {
   const dataLines = readLinesIntoArray(path);
   console.debug(dataLines);
@@ -86,6 +100,8 @@ export async function addEventUserOverridesToRedis(requestLimits: OverrideRow[])
   }
 }
 
+// Request limit config is saved like this in Redis: reqLimit:/product "6,2"
+// the format is <key> "RequestLimitWithAuth,RequestLimitNoAuth"
 export async function lookupRequestLimit(endpoint: string, authStatus: string): Promise<number> {
   const defaultReqLimit = Number(process.env.DEFAULT_REQUEST_LIMIT ?? 100);
   const authIdentifier = process.env.AUTH_IDENTIFIER ?? "Auth";
@@ -108,12 +124,17 @@ export async function lookupRequestLimit(endpoint: string, authStatus: string): 
   }
 }
 
+// User IP Address override takes precedence over Event Date
+// Event Date works on a whole day basis, if todays date matches then
+// the override applies to all Users for all endpoints for the whole day
+// IP Address matches the user IP and applies the override to that User only
+// Requires a restart of node to apply new settings in current state.
 export async function lookupOverrideUserAndEvent(ipAddress: string, authStatus: string): Promise<number|undefined> {
 
   const authIdentifier = process.env.AUTH_IDENTIFIER ?? "Auth";
   try {
     const redis = new RedisClient();
-    const todayDateYMD = new Date().toISOString().slice(0, 10); 
+    const todayDateYMD = new Date().toLocaleDateString("en-CA") 
 
     const overrideForIp =  await redis.getString(`overrideForIp:${ipAddress}`);
     const eventDateOverride =  await redis.getString(`eventOverride:${todayDateYMD}`);

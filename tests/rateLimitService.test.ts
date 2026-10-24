@@ -138,7 +138,7 @@ describe("lookupOverrideUserAndEvent", () => {
     expect(await lookupOverrideUserAndEvent(ip, "Noauth")).toBe(20);
   });
 
-  it("returns the event override when today is an event date and the IP has no override", async () => {
+  it("returns the event override when today is an event date and the IP has no override i.e. does not match", async () => {
     redisHas({ [`eventOverride:${today}`]: "100,50" });
 
     expect(await lookupOverrideUserAndEvent("10.0.0.1", "Auth")).toBe(100);

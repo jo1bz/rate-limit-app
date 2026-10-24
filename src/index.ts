@@ -14,7 +14,7 @@ import {
 
 const app = express();
 
-// middleware function runs before each request
+// Middleware runs before each request to perform rate limit function
 app.use(async (req: Request, res: Response, next: NextFunction) => {
 
   try {
@@ -41,6 +41,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
       requestLimit = await lookupRequestLimit(req.path, authStatus);
     }
 
+    // Refer to redisClient.ts for how sliding window is implemented
     const allow = await validateRateLimit(ipAddress, authStatus, req.path, requestLimit);
     if (allow) {
       next();
@@ -55,7 +56,6 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
 app.use(express.json());
 
 app.get("/health", async (_req, res) => {
-  // ideally rateLimitService shoud have a wrapper function for health() to remove client dependency.
   const redis = new RedisClient();
   res.json({ status: "ok", redis: await redis.health() });
 });
@@ -64,6 +64,8 @@ app.get("/customer", async (_req, res) => {
   res.json({ status: "ok", customerId: "101", name: "Jol Blazey", note: "Hard coded data"});
 });
 
+// Manual testing of this endpoint
+// curl -H "Authorization: Bearer token123" -H "X-Forwarded-For: 192.168.1.1" http://localhost:3000/product
 app.get("/product", async (_req, res) => {
   res.json({ status: "ok", productId: "150", name: "Liver Dog Treats", note: "Hard coded data"});
 });
@@ -74,7 +76,7 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: "Internal server error" });
 });
 
-console.debug("Loading request limit config into Redis");
+console.log("Loading request limit config into Redis at Node start time");
 const configRows: Row[] = loadRequestLimitCsv("./pathRequestLimitsConfig.csv");
 addRequestLimitsToRedis(configRows);
 
@@ -83,6 +85,3 @@ addEventUserOverridesToRedis(overrideRows);
 
 const port = Number(process.env.PORT ?? 3000);
 app.listen(port, () => console.log(`Listening on http://localhost:${port}`));
-
-// Manual testing
-//curl -H "Authorization: Bearer mytoken123" -H "X-Forwarded-For: 192.168.1.1" http://localhost:3000/product

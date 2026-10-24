@@ -1,7 +1,7 @@
 {
   "name": "convert-api-rate-limiter-option-1",
   "version": "1.0.0",
-  "description": "Convert API Rate Limiter Option 1",
+  "description": "Convert API Rate Limiter Code Challenge Option 1 with Bonus Questions - Jol Blazey",
   "main": "dist/index.js",
   "scripts": {
     "test": "vitest run",

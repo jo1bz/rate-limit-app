@@ -1,4 +1,4 @@
 Endpoint,RequestLimitWithAuth,RequestLimitNoAuth
-/health,8,2
-/product,6,2
-/customer,4,2
+/health,100,50
+/product,120,60
+/customer,140,70
