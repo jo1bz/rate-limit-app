@@ -3,9 +3,13 @@ import { RedisClient } from "./dataAccess/redisClient";
 import { 
     validate as validateRateLimit, 
     loadRequestLimitCsv,
+    loadEventUserLimitsOverrideCsv,
     addRequestLimitsToRedis,
+    addEventUserOverridesToRedis,
     lookupRequestLimit,
-    Row
+    Row,
+    OverrideRow,
+    lookupOverrideUserAndEvent
   } from "./services/rateLimitService";
 
 const app = express();
@@ -15,7 +19,7 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
 
   try {
     const statusTooMany = Number(process.env.STATUS_TOO_MANY);
-    const minIpLength = 7;
+    const minIpLength = 6;
     const xForwardedIp = req.header(process.env.ALTERNATE_IP_HEADER ?? "X-Forwarded-For");
     let ipAddress = "unknown";
 
@@ -27,7 +31,15 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
     const authIdentifier = process.env.AUTH_IDENTIFIER ?? "Auth";
     const noAuthIdentifier = process.env.NO_AUTH_IDENTIFIER ?? "Noauth";
     const authStatus = req.header("Authorization") ? authIdentifier : noAuthIdentifier;
-    const requestLimit: number = await lookupRequestLimit(req.path, authStatus);
+    let requestLimit: number;
+
+    const overrideByUserOrEvent = await lookupOverrideUserAndEvent(ipAddress, authStatus);
+    // override may return zero which is ok
+    if(overrideByUserOrEvent !== undefined) {
+      requestLimit = overrideByUserOrEvent;
+    } else {
+      requestLimit = await lookupRequestLimit(req.path, authStatus);
+    }
 
     const allow = await validateRateLimit(ipAddress, authStatus, req.path, requestLimit);
     if (allow) {
@@ -65,6 +77,9 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
 console.debug("Loading request limit config into Redis");
 const configRows: Row[] = loadRequestLimitCsv("./pathRequestLimitsConfig.csv");
 addRequestLimitsToRedis(configRows);
+
+const overrideRows: OverrideRow[] = loadEventUserLimitsOverrideCsv("./eventUserLimitsOverrideConfig.csv");
+addEventUserOverridesToRedis(overrideRows);
 
 const port = Number(process.env.PORT ?? 3000);
 app.listen(port, () => console.log(`Listening on http://localhost:${port}`));

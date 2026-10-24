@@ -1,0 +1,3 @@
+IpAddress,EventDate,RequestLimitWithAuth,RequestLimitNoAuth
+ANY,2026-10-29,100,50
+192.168.1.99,ANY,100,50
