@@ -1,10 +1,13 @@
 import express, { type Request, type Response, type NextFunction } from "express";
-import { RedisClient } from "./redisClient";
+import { RedisClient } from "./dataAccess/redisClient";
 import { 
     validate as validateRateLimit, 
-    lookupRateLimitForPath 
-  } from "./rateLimitService";
-import {  } from "./rateLimitService"
+    loadRequestLimitCsv,
+    addRequestLimitsToRedis,
+    lookupRequestLimit,
+    Row
+  } from "./services/rateLimitService";
+import {  } from "./services/rateLimitService"
 
 const app = express();
 
@@ -13,7 +16,21 @@ app.use(async (req: Request, res: Response, next: NextFunction) => {
 
   try {
     const tooMany = Number(process.env.STATUS_TOO_MANY);
-    const allow = await validateRateLimit(req.ip ?? "unknown", req.path, lookupRateLimitForPath(req.path));
+    const minIpLength = 7;
+    const xForwardedIp = req.header("X-Forwarded-For");
+    let ipAddress = "unknown";
+
+    if(req.ip && req.ip.length > minIpLength) {
+      ipAddress = req.ip;
+    } else if (xForwardedIp && xForwardedIp.length > minIpLength) {
+      ipAddress = xForwardedIp;
+    }
+    const authIdentifier = process.env.AUTH_IDENTIFIER ?? "Auth";
+    const noAuthIdentifier = process.env.NO_AUTH_IDENTIFIER ?? "Noauth";
+    const authStatus = req.header("Authorization") ? authIdentifier : noAuthIdentifier;
+    const requestLimit: number = await lookupRequestLimit(req.path, authStatus);
+
+    const allow = await validateRateLimit(ipAddress, authStatus, req.path, requestLimit);
     if (allow) {
       next();
     } else {
@@ -35,9 +52,13 @@ app.get("/customer", async (_req, res) => {
   res.json({ status: "ok", customerId: "101", name: "Jol Blazey", note: "Hard coded data"});
 });
 
+//curl -H "Authorization: Bearer mytoken123" -H "X-Forwarded-For: 192.168.1.1" http://localhost:3000/product
 app.get("/product", async (_req, res) => {
   res.json({ status: "ok", productId: "150", name: "Liver Dog Treats", note: "Hard coded data"});
 });
+
+const configRows: Row[] = loadRequestLimitCsv("./pathRequestLimitsConfig.csv");
+addRequestLimitsToRedis(configRows);
 
 const port = Number(process.env.PORT ?? 3000);
 app.listen(port, () => console.log(`Listening on http://localhost:${port}`));

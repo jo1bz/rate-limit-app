@@ -1,7 +1,5 @@
 import Redis from "ioredis";
 
- 
-
 export class RedisClient {
 
     private readonly redis;
@@ -28,5 +26,21 @@ export class RedisClient {
 
     }
 
+    async setString(requestLimitEndpoint: string, requestLimitValuesJson: string): Promise<void> {
+        const saveStatus = await this.redis.set("reqLimit:" + requestLimitEndpoint, requestLimitValuesJson);
+        console.log(saveStatus);
+        if(saveStatus != "OK") {
+            console.error("Failed to save Request Limit config in Redis");
+            throw new Error("Failed to save Request Limit config in Redis")
+        }
+    }
+
+    async getString(requestLimitEndpoint: string): Promise<string> {
+        const reqLimit = await this.redis.get("reqLimit:" + requestLimitEndpoint);
+        if(reqLimit) 
+            return reqLimit;
+        else
+            throw new Error("Request Limit config not found in Redis");
+    }
 
 }
