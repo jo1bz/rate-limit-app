@@ -56,7 +56,7 @@ Runs before every route. For each request it works out the caller's IP (`req.ip`
 
 ### Sliding window (`validate` in `src/services/rateLimitService.ts`, `src/dataAccess/redisClient.ts`)
 
-- The window is rolling or sliding defined as `RATE_LIMIT_TIME_PERIOD_SEC`, it is not a clock-aligned period. This was my considered interpretation of "The middleware should track requests per IP address over a specified time frame (e.g., 100 requests per hour)". Sliding log also meets one Bonus requirement. The layered design should make it easy to adapt to changes.
+- The window is rolling or sliding defined as `RATE_LIMIT_TIME_PERIOD_SEC`, it is not a clock-aligned period. This was my considered interpretation of "The middleware should track requests per IP address over a specified time frame (e.g., 100 requests per hour)". Sliding log also meets one Bonus requirement. The layered design should make it easy to adapt to changes such as clock-aligned.
 - Use a small value such as 20 seconds for manual testing and 3600 (one hour) for production.
 - The window applies to both the standard limits and the overrides.
 - Each request's timestamp is saved in a Redis Sorted Set (a sliding log). It is counted over the window, from now minus the period up to now. Sorted Set was my decision after considering appropriate Redis Data Types, I did not use AI.
@@ -70,7 +70,7 @@ CSV rows are `Endpoint,RequestLimitWithAuth,RequestLimitNoAuth`, for example `/p
 
 ### Overrides by IP address or event date (`eventUserLimitsOverrideConfig.csv`)
 
-Rows are `IpAddress,EventDate,RequestLimitWithAuth,RequestLimitNoAuth`, with `ANY` for a column that doesn't apply:
+Override by IP and Event Date meets the second Bonus requirement. Config Rows are `IpAddress,EventDate,RequestLimitWithAuth,RequestLimitNoAuth`, with `ANY` for a column that doesn't apply:
 
 - Event date override: `ANY,2026-10-25,100,50`
 - User IP override:  `192.168.1.99,ANY,120,60`
