@@ -64,8 +64,6 @@ app.get("/customer", async (_req, res) => {
   res.json({ status: "ok", customerId: "101", name: "Jol Blazey", note: "Hard coded data"});
 });
 
-// Manual testing of this endpoint
-// curl -H "Authorization: Bearer token123" -H "X-Forwarded-For: 192.168.1.1" http://localhost:3000/product
 app.get("/product", async (_req, res) => {
   res.json({ status: "ok", productId: "150", name: "Liver Dog Treats", note: "Hard coded data"});
 });
