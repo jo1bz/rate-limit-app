@@ -2,8 +2,6 @@
 
 An Express.js and TypeScript API with rate limiting middleware. Request counts are stored in a locally installed, in-memory Redis.
 
-Author: Jol Blazey - jol@blazeymail.com
-
 ## Running it
 
 ```bash

@@ -12,17 +12,10 @@ export class RedisClient {
         return this.redis.ping();
     }
 
-    // Requirements note: Sliding log / sliding window / rolling window 
+    // Requirements note: Sliding log / sliding window 
     // is implemented with Redis Sorted Set.
     // Request timestamps are saved in order, and later counted 
     // with a start and end timestamp e.g. from 1 hour ago to now. 
-    // Production note on Redis maintenance:
-    // Timestamps added to each Sorted Set key with zadd() will accumulate 
-    // and need to be deleted to keep the database at a performant size.
-    // Option 1 - stop redis periodically and don't persist data
-    // Better option 2 - to use Redis Timeseries data type which is only available 
-    // if an additional package is installed, therefore not appropriate 
-    // for a code challenge with minimal deps
     async addToSortedSet(key: string): Promise<number> {
 
         // The third param Date.toString() in zadd() is not functional, it to assist debugging.
