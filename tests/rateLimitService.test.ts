@@ -26,18 +26,29 @@ import {
 
 describe("validate", () => {
   const limit = 5;
+  const key = "1.2.3.4;Auth/customer";
+  const now = new Date("2026-10-29T12:00:00Z").getTime();
+  const startTimestamp = now - 60 * 1000; // RATE_LIMIT_TIME_PERIOD_SEC is 60
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("RATE_LIMIT_TIME_PERIOD_SEC", "60");
     addToSortedSet.mockResolvedValue(1);
+    // freeze the clock so the test and validate() see the same Date.now()
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(now);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it("allows and records the request when the count is less than the limit", async () => {
     countSortedSet.mockResolvedValue(limit - 1);
 
     expect(await validate("1.2.3.4", "Auth", "/customer", limit)).toBe(true);
-    expect(addToSortedSet).toHaveBeenCalledWith("1.2.3.4;Auth/customer");
+    expect(countSortedSet).toHaveBeenCalledWith(key, startTimestamp, now);
+    expect(addToSortedSet).toHaveBeenCalledWith(key);
   });
 
   // validate() counts BEFORE adding the current request, so a count equal to the limit
@@ -46,6 +57,7 @@ describe("validate", () => {
     countSortedSet.mockResolvedValue(limit);
 
     expect(await validate("1.2.3.4", "Auth", "/customer", limit)).toBe(false);
+    expect(countSortedSet).toHaveBeenCalledWith(key, startTimestamp, now);
     expect(addToSortedSet).not.toHaveBeenCalled();
   });
 
@@ -53,6 +65,7 @@ describe("validate", () => {
     countSortedSet.mockResolvedValue(limit + 1);
 
     expect(await validate("1.2.3.4", "Auth", "/customer", limit)).toBe(false);
+    expect(countSortedSet).toHaveBeenCalledWith(key, startTimestamp, now);
     expect(addToSortedSet).not.toHaveBeenCalled();
   });
 
@@ -61,7 +74,7 @@ describe("validate", () => {
 
     await validate("1.2.3.4", "Auth", "/customer", limit);
 
-    expect(countSortedSet).toHaveBeenCalledWith("1.2.3.4;Auth/customer", 60);
+    expect(countSortedSet).toHaveBeenCalledWith(key, startTimestamp, now);
   });
 });
 

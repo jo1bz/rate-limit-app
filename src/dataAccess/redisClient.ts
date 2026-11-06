@@ -37,15 +37,9 @@ export class RedisClient {
     }
 
     // See note on Sorted Set above.
-    // Sliding log / sliding window / rolling window is implemented 
-    // by subtracting the time period (config) in seconds from now 
-    // and using these timestamps to query the sorted set
-    // (This logic should be moved to rateLimitService.ts)
-    async countSortedSet(key: string, timePeriodSec: number): Promise<number> {
+    async countSortedSet(key: string, startTimestamp: number, endTimestamp: number): Promise<number> {
 
-        const now: number = Date.now();
-        const startPeriod: number = now - (timePeriodSec * 1000);
-        const countRequests = await this.redis.zcount(key, startPeriod, now);
+        const countRequests = await this.redis.zcount(key, startTimestamp, endTimestamp);
         if(countRequests)
             return countRequests;
         else 

@@ -3,18 +3,21 @@ import { readFileSync } from "node:fs";
 
 // Rate Limit Time Period Sec represents the sliding log or sliding window of time
 // that determines if a User has exceeded the rate limit. 
+// It is implemented by subtracting the time period (config) in seconds from now 
+// and using these timestamps to query the sorted set
 // The Time Period applies to both standard and bonus rate limits.
 // It should set to a very small number like 20 sec for manual testing.
 // Based on the production requirements it will be 1 hour or 3600 sec.
 export async function validate(ipAddress: string, authStatus: string, path: string, limitOfRequests: number): Promise<boolean> {
     
-    const timePeriod = Number(process.env.RATE_LIMIT_TIME_PERIOD_SEC);
+    const timePeriodSec = Number(process.env.RATE_LIMIT_TIME_PERIOD_SEC);
     const redis = new RedisClient();
-    
     const redisKey = `${ipAddress};${authStatus}${path}`;
+    const endTimestamp: number = Date.now();
+    const startTimestamp: number = endTimestamp - (timePeriodSec * 1000);
     console.debug(redisKey + " saving 1 request count for this key");
 
-    const currentRequests = await redis.countSortedSet(redisKey, timePeriod);
+    const currentRequests = await redis.countSortedSet(redisKey, startTimestamp, endTimestamp);
 
     // Only count or zadd() request in sorted set if we are 
     // under the limit and the User gets a response. 

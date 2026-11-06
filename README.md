@@ -1,4 +1,4 @@
-# Convert API Rate Limiter Option 1
+# API Rate Limiter with TS/Express.js/Redis - Option 1
 
 An Express.js and TypeScript API with rate limiting middleware. Request counts are stored in a locally installed, in-memory Redis.
 
